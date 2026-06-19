@@ -1,0 +1,602 @@
+{% extends "base.html" %}
+{% block title %}Attend AI – AI-Powered Attendance Management{% endblock %}
+{% block meta_desc %}Eliminate manual check-ins with real-time face recognition. Attend AI automates your entire attendance workflow.{% endblock %}
+
+{% block extra_css %}
+<style>
+  @keyframes scanLine { 0%{top:0;opacity:1} 100%{top:100%;opacity:0} }
+  .scan-anim { position:absolute; inset:0; pointer-events:none; }
+  .scan-line { position:absolute; left:0; right:0; height:2px; background:linear-gradient(90deg,transparent,var(--accent),transparent); animation:scanLine 2.5s linear infinite; box-shadow:0 0 10px var(--accent); }
+  .live-clock { font-family:'Space Grotesk',monospace; font-size:.85rem; color:var(--accent); font-weight:600; }
+  section, header, footer { position:relative; z-index:1; }
+
+  /* Developer Profile Card */
+  .dev-profile-card {
+    display: flex;
+    align-items: center;
+    gap: 32px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-lg);
+    padding: 40px;
+    margin-top: 40px;
+    transition: var(--transition);
+  }
+  .dev-profile-card:hover {
+    border-color: var(--primary);
+    background: var(--bg-card-hover);
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-card);
+  }
+  .dev-avatar {
+    font-size: 4rem;
+    background: rgba(108, 99, 255, 0.08);
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--border);
+    flex-shrink: 0;
+  }
+  .dev-info h3 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.5rem;
+    margin-bottom: 12px;
+    background: var(--gradient-primary);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .dev-bio {
+    color: var(--text-secondary);
+    font-size: 1rem;
+    line-height: 1.6;
+    margin-bottom: 20px;
+  }
+  .dev-skills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .skill-tag {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border-light);
+    color: var(--text-primary);
+    padding: 6px 14px;
+    border-radius: 50px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    transition: var(--transition);
+  }
+  .skill-tag:hover {
+    background: rgba(108, 99, 255, 0.2);
+    border-color: var(--primary);
+    color: var(--primary-light);
+  }
+  @media (max-width: 768px) {
+    .dev-profile-card {
+      flex-direction: column;
+      text-align: center;
+      padding: 30px;
+    }
+  }
+
+  /* Showcase Gallery CSS */
+  .showcase-section {
+    padding: 100px 0;
+    background: linear-gradient(180deg, rgba(10, 11, 26, 0) 0%, rgba(108, 99, 255, 0.03) 50%, rgba(10, 11, 26, 0) 100%);
+    position: relative;
+    z-index: 1;
+  }
+  @media (max-width: 768px) {
+    .showcase-section {
+      padding: 60px 0;
+    }
+  }
+
+  .gallery-wrapper {
+    margin-top: 48px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-lg);
+    padding: 40px;
+    box-shadow: var(--shadow-card);
+  }
+  .gallery-tabs {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-bottom: 40px;
+    flex-wrap: wrap;
+  }
+  .gallery-tab {
+    padding: 12px 24px;
+    border-radius: 50px;
+    border: 1px solid var(--border-light);
+    background: rgba(255,255,255,0.02);
+    color: var(--text-secondary);
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+  }
+  .gallery-tab:hover {
+    border-color: var(--primary) !important;
+    background: rgba(108, 99, 255, 0.08) !important;
+    color: var(--primary-light) !important;
+  }
+  .gallery-tab.active {
+    border-color: var(--primary) !important;
+    background: var(--gradient-primary) !important;
+    color: #fff !important;
+    box-shadow: var(--glow-primary);
+  }
+  .gallery-content {
+    position: relative;
+    min-height: 400px;
+  }
+  .gallery-slide {
+    display: none;
+    gap: 40px;
+    align-items: center;
+    transition: var(--transition);
+    animation: fadeIn 0.4s ease;
+  }
+  .gallery-slide.active {
+    display: flex;
+  }
+  .gallery-visual {
+    flex: 1.3;
+    position: relative;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    border: 1px solid var(--border-light);
+  }
+  .gallery-visual.glow-accent {
+    box-shadow: var(--glow-accent);
+  }
+  .gallery-visual.glow-primary {
+    box-shadow: var(--glow-primary);
+  }
+  .gallery-visual img {
+    width: 100%;
+    height: auto;
+    display: block;
+    transition: var(--transition);
+  }
+  .gallery-info {
+    flex: 1;
+  }
+  .gallery-info h3 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.8rem;
+    margin-bottom: 16px;
+    background: var(--gradient-primary);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .gallery-info p {
+    color: var(--text-secondary);
+    line-height: 1.7;
+    margin-bottom: 24px;
+  }
+  .gallery-info ul {
+    list-style: none;
+    padding: 0;
+  }
+  .gallery-info li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    color: var(--text-primary);
+  }
+  .gallery-info li:last-child {
+    margin-bottom: 0;
+  }
+  .gallery-info li .check-mark {
+    color: var(--accent);
+    font-weight: bold;
+  }
+  .gallery-info li .check-mark.primary-glow {
+    color: var(--primary-light);
+  }
+
+  @media (max-width: 992px) {
+    .gallery-wrapper {
+      padding: 30px;
+    }
+    .gallery-slide {
+      flex-direction: column !important;
+      gap: 30px !important;
+    }
+    .gallery-visual {
+      width: 100% !important;
+      flex: none !important;
+    }
+    .gallery-info {
+      width: 100% !important;
+      flex: none !important;
+      text-align: center;
+    }
+    .gallery-info ul {
+      display: inline-block;
+      text-align: left;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .gallery-wrapper {
+      padding: 20px;
+      margin-top: 32px;
+    }
+    .gallery-tabs {
+      flex-wrap: nowrap !important;
+      justify-content: flex-start !important;
+      overflow-x: auto;
+      padding-bottom: 12px;
+      margin-bottom: 24px;
+      gap: 12px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .gallery-tabs::-webkit-scrollbar {
+      height: 4px;
+    }
+    .gallery-tabs::-webkit-scrollbar-thumb {
+      background: var(--primary);
+      border-radius: 4px;
+    }
+    .gallery-tab {
+      padding: 10px 18px !important;
+      font-size: 0.85rem !important;
+      flex-shrink: 0;
+    }
+    .gallery-info h3 {
+      font-size: 1.5rem !important;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ===== HERO ===== -->
+<section class="hero" id="home">
+  <div class="container">
+    <div class="hero-grid">
+
+      <div class="hero-content">
+        <div class="hero-badge fade-up">
+          <span class="badge-dot"></span>
+          AI-Powered · Real-Time · Contactless
+        </div>
+          <h1 class="hero-title fade-up" style="transition-delay:.1s">
+            Smart Attendance<br/>Powered by<br/>
+            <span class="highlight">Face &amp; Voice Recognition</span>
+          </h1>
+          <p class="hero-desc fade-up" style="transition-delay:.2s">
+            Eliminate manual check-ins, buddy punching, and administrative errors. Attend AI uses advanced computer vision and voice print biometrics to log attendance in real-time — instantly, accurately, and securely.
+          </p>
+        <div class="hero-actions fade-up" style="transition-delay:.3s">
+          <a href="https://attend-ai-main.streamlit.app/" target="_blank" class="btn-primary">🚀 Launch Live App</a>
+        </div>
+        <div class="hero-stats fade-up" style="transition-delay:.4s">
+          <div class="stat-item">
+            <div class="stat-number"><span class="counter" data-target="99.7">0</span>%</div>
+            <div class="stat-label">Face Recognition<br>Accuracy</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number">&lt;<span class="counter" data-target="0.5">0</span>s</div>
+            <div class="stat-label">Detection<br>Speed</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number"><span class="counter" data-target="100">0</span>%</div>
+            <div class="stat-label">Contactless<br>Check-In</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number"><span class="counter" data-target="80">0</span>%</div>
+            <div class="stat-label">Administrative Time<br>Saved</div>
+          </div>
+        </div>
+      </div>
+
+        <div class="hero-visual fade-in" style="transition-delay:.3s">
+          <div class="hero-img-wrapper">
+            <img src="{{ url_for('static', filename='img/hero_dashboard.png') }}" alt="Attend AI Dashboard" loading="eager"/>
+            <div class="scan-anim"><div class="scan-line"></div></div>
+          </div>
+          <div class="hero-float-card card-2" style="top: auto; bottom: 40px; right: -20px;">
+            <div class="float-icon">🧠</div>
+            <div>
+              <div class="float-value">AI Score: 99.8%</div>
+              <div class="float-text">Identity Verified</div>
+            </div>
+          </div>
+        </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ===== FEATURES ===== -->
+<section class="features" id="features">
+  <div class="container">
+    <div class="features-header">
+      <span class="section-label">What We Offer</span>
+      <h2 class="section-title">Everything Teams Need,<br/><span class="gradient-text">Nothing They Don't</span></h2>
+      <p class="section-desc">A complete attendance intelligence platform designed to eliminate manual processes and give managers instant, reliable insights.</p>
+    </div>
+    <div class="features-grid">
+      {% set features = [
+        ("🎯","feature-icon-bg-1","Face Recognition (SVM)","Extracts 128-D face embeddings via dlib and runs a dynamically trained Support Vector Machine (SVM) model for classification."),
+        ("🎙️","feature-icon-bg-2","Voice Print Biometrics","Computes neural voice embeddings using Resemblyzer encoders and identifies candidates using cosine similarity matching."),
+        ("🚀","feature-icon-bg-3","Streamlit & Flask Integration","Combines a high-performance Streamlit UI frontend for the live biometrics demo with a lightweight Flask web API backend for client presentation."),
+        ("📸","feature-icon-bg-4","Secure Face Registration","Captures face images, processes them via a dlib feature extractor to generate 128-D face descriptors, and saves verified profiles."),
+        ("🎵","feature-icon-bg-5","Neural Voice Embeddings","Generates high-dimensional speaker voice prints using Resemblyzer encoders, storing voice profiles for secure speaker matching."),
+        ("☁️","feature-icon-bg-6","Supabase Cloud Storage","Uses Supabase Cloud Database to securely manage tables, register subject enrollment codes, store audit logs, and sync cross-platform data."),
+      ] %}
+      {% for icon, cls, title, desc in features %}
+      <article class="feature-card fade-up">
+        <div class="feature-icon {{ cls }}">{{ icon }}</div>
+        <h3 class="feature-title">{{ title }}</h3>
+        <p class="feature-desc">{{ desc }}</p>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ===== HOW IT WORKS ===== -->
+<section class="how-it-works" id="how-it-works">
+  <div class="container">
+    <div class="hiw-header">
+      <span class="section-label">The Process</span>
+      <h2 class="section-title">Check-In in<br/><span class="gradient-text">4 Simple Steps</span></h2>
+      <p class="section-desc" style="margin:0 auto;">No hardware changes. No new habits. Just walk in and you're marked present.</p>
+    </div>
+    <div class="hiw-steps">
+        {% set steps = [
+          ("📸","Sensor Detection","Employee approaches the terminal. The camera and microphone instantly capture face and voice patterns."),
+          ("🧠","Multimodal Match","Deep learning matches the face and voice profiles against the registered database in milliseconds."),
+          ("✅","Attendance Logged","Check-in time, employee ID, and confidence score are recorded automatically."),
+          ("📊","Instant Insights","Dashboard updates in real-time. Logs auto-generate. Alerts fire for lates or absences."),
+        ] %}
+      {% for icon, title, desc in steps %}
+      <div class="hiw-step fade-up">
+        <div class="step-number"><span class="step-icon">{{ icon }}</span></div>
+        <h3 class="step-title">{{ title }}</h3>
+        <p class="step-desc">{{ desc }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ===== PORTALS ===== -->
+<section class="portals-section" id="portals" style="padding: 80px 0; background: rgba(255, 255, 255, 0.01); position: relative; z-index: 1;">
+  <div class="container">
+    <div class="features-header">
+      <span class="section-label">Access Roles</span>
+      <h2 class="section-title">Designed for Both<br/><span class="gradient-text">Students &amp; Teachers</span></h2>
+      <p class="section-desc">The platform features dedicated, specialized portals for check-ins, logs, and performance management.</p>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 32px; margin-top: 40px;">
+      <div class="feature-card fade-up" style="text-align: center; padding: 40px 30px;">
+        <img src="{{ url_for('static', filename='img/student_logo.png') }}" alt="Student Portal Logo" style="max-height: 80px; margin-bottom: 24px; filter: drop-shadow(0 0 20px rgba(108,99,255,0.4));"/>
+        <h3 class="feature-title" style="margin-bottom: 12px; font-family: 'Space Grotesk', sans-serif;">Student Portal</h3>
+        <p class="feature-desc">Provides contactless multimodal verification, instant check-in confirmation, voice frequency logs, and personalized history dashboards.</p>
+      </div>
+      <div class="feature-card fade-up" style="text-align: center; padding: 40px 30px; transition-delay: .15s;">
+        <img src="{{ url_for('static', filename='img/teacher_logo.png') }}" alt="Teacher Portal Logo" style="max-height: 80px; margin-bottom: 24px; filter: drop-shadow(0 0 20px rgba(0,210,255,0.4));"/>
+        <h3 class="feature-title" style="margin-bottom: 12px; font-family: 'Space Grotesk', sans-serif;">Teacher &amp; Admin Portal</h3>
+        <p class="feature-desc">Enables classroom attendance tracking, real-time analytics logs, student registration, voice biometric profiles, and anomaly alerts.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== STREAMLIT SHOWCASE ===== -->
+<section class="showcase-section" id="showcase">
+  <div class="container">
+    <div class="features-header">
+      <span class="section-label">Live App Screenshots</span>
+      <h2 class="section-title">Explore the Deployed<br/><span class="gradient-text">Streamlit Application</span></h2>
+      <p class="section-desc">Take a look at the actual interface, user roles, and dashboards of the original Streamlit project.</p>
+    </div>
+
+    <!-- Gallery Interface -->
+    <div class="gallery-wrapper fade-up">
+      
+      <!-- Tab Controls -->
+      <div class="gallery-tabs">
+        <button class="gallery-tab active" onclick="switchShowcase(0)">🚪 1. Portal Selector</button>
+        <button class="gallery-tab" onclick="switchShowcase(1)">📝 2. Registration Flow</button>
+        <button class="gallery-tab" onclick="switchShowcase(2)">📊 3. Teacher Dashboard</button>
+        <button class="gallery-tab" onclick="switchShowcase(3)">📚 4. Manage Subjects</button>
+        <button class="gallery-tab" onclick="switchShowcase(4)">📋 5. Attendance Records</button>
+        <button class="gallery-tab" onclick="switchShowcase(5)">🎓 6. Student Dashboard</button>
+      </div>
+
+      <!-- Slides Content -->
+      <div class="gallery-content">
+        
+        <!-- Slide 0: Portals -->
+        <div class="gallery-slide active">
+          <div class="gallery-visual glow-accent">
+            <img src="{{ url_for('static', filename='img/streamlit_portals.png') }}" alt="Streamlit Portal Selection Screen" />
+          </div>
+          <div class="gallery-info">
+            <h3>Role-Based Entrance</h3>
+            <p>The home screen provides direct entry links for the **Student Portal** (for contactless check-ins and logs) and the **Teacher Portal** (for managing classes, subjects, and analytics).</p>
+            <ul>
+              <li><span class="check-mark">✓</span> Clean visual layout with original assets</li>
+              <li><span class="check-mark">✓</span> Dedicated Student &amp; Teacher buttons</li>
+              <li><span class="check-mark">✓</span> Footers indicating creator authorship</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Slide 1: Register -->
+        <div class="gallery-slide">
+          <div class="gallery-visual glow-primary">
+            <img src="{{ url_for('static', filename='img/streamlit_register.png') }}" alt="Streamlit Registration Form" />
+          </div>
+          <div class="gallery-info">
+            <h3>Teacher Registration</h3>
+            <p>A structured onboarding form allowing teachers to register custom profiles. Maps authentication details to database security filters.</p>
+            <ul>
+              <li><span class="check-mark primary-glow">✓</span> Username, Name, and Password fields</li>
+              <li><span class="check-mark primary-glow">✓</span> Password hide/reveal controls</li>
+              <li><span class="check-mark primary-glow">✓</span> Seamless return redirection buttons</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Slide 2: Dashboard -->
+        <div class="gallery-slide">
+          <div class="gallery-visual glow-accent">
+            <img src="{{ url_for('static', filename='img/streamlit_dashboard.png') }}" alt="Streamlit Take Attendance Section" />
+          </div>
+          <div class="gallery-info">
+            <h3>AI Attendance Dashboard</h3>
+            <p>The control dashboard after administrator authentication. Provides tools to take live attendance, manage school subjects, and view records.</p>
+            <ul>
+              <li><span class="check-mark">✓</span> Classroom subject status panels</li>
+              <li><span class="check-mark">✓</span> Direct link triggers for face recognition</li>
+              <li><span class="check-mark">✓</span> Secure session logouts</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Slide 3: Manage Subjects -->
+        <div class="gallery-slide">
+          <div class="gallery-visual glow-primary">
+            <img src="{{ url_for('static', filename='img/streamlit_manage_subjects.png') }}" alt="Streamlit Manage Subjects Screen" />
+          </div>
+          <div class="gallery-info">
+            <h3>Manage Classroom Subjects</h3>
+            <p>Teachers can create new subjects, generate unique subject codes (e.g. CS101), assign specific student sections, and track the total classes conducted. They can also share the course code with students directly.</p>
+            <ul>
+              <li><span class="check-mark primary-glow">✓</span> Easy subject creation with custom sections</li>
+              <li><span class="check-mark primary-glow">✓</span> Automated badge display for student counts</li>
+              <li><span class="check-mark primary-glow">✓</span> Direct subject code sharing features</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Slide 4: Attendance Records -->
+        <div class="gallery-slide">
+          <div class="gallery-visual glow-accent">
+            <img src="{{ url_for('static', filename='img/streamlit_attendance_records.png') }}" alt="Streamlit Attendance Records Table" />
+          </div>
+          <div class="gallery-info">
+            <h3>Live Attendance Logs</h3>
+            <p>A secure, filterable ledger showing real-time check-in logs. Displays the precise timestamp, the subject code, and the verified ratio of present students.</p>
+            <ul>
+              <li><span class="check-mark">✓</span> Accurate timestamping for every session</li>
+              <li><span class="check-mark">✓</span> Attendance statistics tracking (e.g., 1/1 Students present)</li>
+              <li><span class="check-mark">✓</span> Clear grid table structure with modern typography</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Slide 5: Student Dashboard -->
+        <div class="gallery-slide">
+          <div class="gallery-visual glow-primary">
+            <img src="{{ url_for('static', filename='img/streamlit_student_dashboard.png') }}" alt="Streamlit Student Dashboard" />
+          </div>
+          <div class="gallery-info">
+            <h3>Student Enrollment & Profile</h3>
+            <p>The student portal dashboard allows students to enroll in courses using shared codes, view their personal attendance ratios (total vs. attended classes), and securely unenroll if needed.</p>
+            <ul>
+              <li><span class="check-mark primary-glow">✓</span> Quick enrollment via subject codes</li>
+              <li><span class="check-mark primary-glow">✓</span> Transparent attendance records card</li>
+              <li><span class="check-mark primary-glow">✓</span> Easy self-management of course listings</li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+
+<!-- ===== DEVELOPER PROFILE ===== -->
+<section class="tech-section" id="developer">
+  <div class="container">
+    <div class="tech-header">
+      <span class="section-label">Creator</span>
+      <h2 class="section-title">About the<br/><span class="gradient-text">Developer</span></h2>
+    </div>
+    <div class="dev-profile-card fade-up">
+      <div class="dev-avatar">🧠</div>
+      <div class="dev-info">
+        <h3>Generative AI & Agentic Systems Engineer</h3>
+        <p class="dev-bio">
+          I am an AI engineer specializing in building Generative AI applications, Agentic workflows, AI/ML models, and Data Science solutions. I focus on developing autonomous agents, LLM integrations, computer vision pipelines, and data-driven dashboards. This project showcases my capability in AI/ML orchestration, real-time analytics, and backend engineering.
+        </p>
+        <div class="dev-skills">
+          <span class="skill-tag">Generative AI</span>
+          <span class="skill-tag">Agentic AI</span>
+          <span class="skill-tag">AI/ML Engineering</span>
+          <span class="skill-tag">Data Science</span>
+          <span class="skill-tag">Computer Vision</span>
+          <span class="skill-tag">Python & Flask</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== CTA ===== -->
+<section class="cta-section" id="contact">
+  <div class="container">
+    <div class="cta-inner">
+      <span class="section-label">Get Started Today</span>
+      <h2 class="cta-title">Ready to Modernize<br/><span class="gradient-text">Your Attendance System?</span></h2>
+      <p class="cta-desc">Join forward-thinking teams who've eliminated manual attendance headaches.</p>
+      <div class="cta-actions">
+        <a href="https://attend-ai-main.streamlit.app/" target="_blank" class="btn-primary">🚀 Launch Live App</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function tick() {
+    const t = new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+    document.querySelectorAll('.live-clock').forEach(e => e.textContent = t);
+  }
+  tick(); setInterval(tick, 1000);
+
+  // Parallax hero visual
+  const hv = document.querySelector('.hero-visual');
+  window.addEventListener('scroll', () => {
+    if (hv && scrollY < innerHeight) hv.style.transform = `translateY(${scrollY * .07}px)`;
+  }, { passive: true });
+
+  // Showcase Tab Switching
+  window.switchShowcase = function(idx) {
+    const tabs = document.querySelectorAll('.gallery-tab');
+    const slides = document.querySelectorAll('.gallery-slide');
+    
+    tabs.forEach((t, i) => t.classList.toggle('active', i === idx));
+    slides.forEach((s, i) => {
+      if (i === idx) {
+        s.style.display = 'flex';
+      } else {
+        s.style.display = 'none';
+      }
+    });
+  }
+</script>
+{% endblock %}
